@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find My Exam Seat — GMUPS Kannamangalam</title>
+<style>
+  :root{
+    --maroon:#7a1f2b;
+    --maroon-dark:#5a1620;
+    --ink:#2b2420;
+    --paper:#faf7f0;
+    --card:#ffffff;
+    --line:#e3dccb;
+    --muted:#8a8070;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Segoe UI',Verdana,sans-serif; background:var(--paper); color:var(--ink);}
+  header.top{
+    background:linear-gradient(135deg,var(--maroon),var(--maroon-dark));
+    color:#fff8ec; padding:22px 28px; border-bottom:4px solid #b8863b;
+  }
+  header.top h1{margin:0; font-family:Georgia,'Times New Roman',serif; font-size:21px;}
+  header.top p{margin:3px 0 0; font-size:12.5px; opacity:.85;}
+  main{padding:24px 20px 60px; max-width:520px; margin:0 auto;}
+  .find-seat-box{text-align:center;}
+  .find-seat-title{font-family:Georgia,serif; color:var(--maroon); font-size:24px; margin:18px 0 4px;}
+  .find-seat-sub{color:var(--muted); font-size:14px; margin:0 0 18px;}
+  .find-seat-input{
+    width:100%; box-sizing:border-box; font-size:20px; padding:14px 16px;
+    border:2px solid var(--maroon); border-radius:10px; text-align:center;
+    font-family:inherit;
+  }
+  .find-seat-hint{color:var(--muted); font-size:13px; margin-top:14px;}
+  .find-seat-results{display:flex; flex-direction:column; gap:14px; margin-top:20px;}
+  .seat-result-card{
+    border:2px solid var(--maroon); border-radius:12px; padding:18px 20px;
+    background:var(--card); text-align:left;
+  }
+  .seat-result-card .sr-name{font-family:Georgia,serif; font-size:20px; font-weight:700; color:var(--ink); margin-bottom:2px;}
+  .seat-result-card .sr-class{font-size:13px; color:var(--muted); margin-bottom:12px;}
+  .seat-result-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 16px;}
+  .seat-result-grid .sr-item{background:#f1ebdc; border-radius:8px; padding:8px 12px;}
+  .seat-result-grid .sr-label{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;}
+  .seat-result-grid .sr-val{font-size:19px; font-weight:700; color:var(--maroon);}
+  .find-seat-divider{
+    margin:26px 0 14px; text-align:center; color:var(--muted); font-size:13px;
+    text-transform:uppercase; letter-spacing:.5px; position:relative;
+  }
+  .find-seat-divider::before, .find-seat-divider::after{
+    content:""; position:absolute; top:50%; width:38%; border-top:1px solid var(--line);
+  }
+  .find-seat-divider::before{left:0;}
+  .find-seat-divider::after{right:0;}
+  .find-seat-division-results{margin-top:16px; text-align:left;}
+  table.division-table{width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+  table.division-table th{background:var(--maroon); color:#fff; text-align:left; padding:8px 10px; font-size:12.5px;}
+  table.division-table td{padding:7px 10px; border-top:1px solid var(--line); font-size:13.5px;}
+  table.division-table tr:nth-child(even) td{background:#faf6ec;}
+  footer{margin-top:34px; font-size:11.5px; color:var(--muted); text-align:center;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>GMUPS Kannamangalam</h1>
+  <p>Find your exam room &amp; bench</p>
+</header>
+
+<main>
+  <div class="find-seat-box">
+    <h2 class="find-seat-title">Find My Exam Seat</h2>
+    <p class="find-seat-sub">Type your name or register number</p>
+    <input type="text" id="seatSearchInput" class="find-seat-input" placeholder="e.g. Abhay or 5AB1" autocomplete="off">
+    <div id="seatSearchResults" class="find-seat-results"></div>
+    <p id="seatSearchHint" class="find-seat-hint">Start typing to search.</p>
+
+    <div class="find-seat-divider">or browse by class</div>
+    <select id="seatDivisionSelect" class="find-seat-input" style="text-align:center; font-size:17px;">
+      <option value="">Select Class &amp; Division</option>
+    </select>
+    <div id="seatDivisionResults" class="find-seat-division-results"></div>
+  </div>
+  <footer>Seating is fixed for this exam. Contact your class teacher if anything looks wrong.</footer>
+</main>
+
+<script>
+/* ===================== EMBEDDED STUDENT DATA ===================== */
+const STUDENTS = {
+  grade5: [
+    ["ABHAY","M","5A"],["ABHIRAM KRISHNA M","M","5A"],["AKLEEMA C","F","5A"],["ASNA PARVEEN P C","F","5A"],
+    ["DHILHA FATHIMA K","F","5A"],["DISHNA P","F","5A"],["FADIL JAHAN M","M","5A"],["FATHIMA MEHRIN","F","5A"],
+    ["FATHIMA NAHLA C","F","5A"],["FATHIMA RINSHA P","F","5A"],["FILZA M","F","5A"],["HANAN K","M","5A"],
+    ["HANNATH PULLATT","F","5A"],["HASHFINA SHERIN P","F","5A"],["HRITHIK V","M","5A"],["HRUDYA V","F","5A"],
+    ["KARTHIK KRISHNA.P.","M","5A"],["MINHA FATHIMA.M.M","F","5A"],["MOHAMMAD AFRIN P","M","5A"],["MOHAMMED ALHAN NEDUMPALLY","M","5A"],
+    ["MOHAMMED FAIZAN P","M","5A"],["MOHAMMED HISAN C","M","5A"],["MOHAMMED NAFID K","M","5A"],["MOHAMMED RISHAN","M","5A"],
+    ["MOHAMMED SHAHAM","M","5A"],["MUHAMED HADI K K","M","5A"],["MUHAMMAD MINHAJ M","M","5A"],["MUHAMMED MUFLIH K","M","5A"],
+    ["MUHAMMED MUNTHADHIR K","M","5A"],["MUHAMMED RAFNAS KARUMBAN","M","5A"],["MUHAMMED RAJIH P","M","5A"],["MUHAMMED RASHAD A K","M","5A"],
+    ["MUHAMMED RAZIY A T","M","5A"],["MUHAMMED SAHAD N M","M","5A"],["MUHAMMED SHAMMAS P","M","5A"],["MUHAMMED SHEFIN V K","M","5A"],
+    ["MUHAMMED SWABEEH C","M","5A"],["MUHAMMED SWALIH A T","M","5A"],["SAYYID MUHAMMED ADHIL K K","M","5A"],["SHANSA FARVIN CHOYIMADATHIL","F","5A"],
+    ["VIVEK.C.P","M","5A"],["ZAYAN K","M","5A"],
+    ["AADHIDEV ANIL P T","M","5B"],["AMEYA KP","F","5B"],["ANUNAYA K","F","5B"],["ARWA P A","F","5B"],
+    ["AYISHA BISHARA PANAKKATH","F","5B"],["AYSHA HANNA P K","F","5B"],["AYSHA HUSNA K","F","5B"],["AYSHA NASHVA U P","F","5B"],
+    ["AYSHA NAZMIN M","F","5B"],["FATHIMA NAJA C","F","5B"],["FATHIMA NASHA K","F","5B"],["FATHIMA NASHA PANCHI","F","5B"],
+    ["FATHIMA NASHWA TV","F","5B"],["FATHIMA NIAMATH K","F","5B"],["FATHIMA NOORA U P","F","5B"],["FATHIMA SANHA P","F","5B"],
+    ["FATHIMA SHAHANA P","F","5B"],["FATHIMA SHANZA K","F","5B"],["FATHIMA SHAZANA PALLIYALI","F","5B"],["FATHIMA SIDRA","F","5B"],
+    ["HADHI FAOUZAN C","M","5B"],["HANEENA MEHRIN","F","5B"],["JENNAH MARIYAM","F","5B"],["JEZA MEHRIN K P","F","5B"],
+    ["MUHAMMAD ZAYAN C","M","5B"],["MUHAMMED ASLAH K","M","5B"],["MUHAMMED FARHAN.M.M","M","5B"],["MUHAMMED NIHAD UP","M","5B"],
+    ["MUHAMMED RAZAL","M","5B"],["MUHAMMED RIZWAN T P","M","5B"],["MUHAMMED RUSTHOOM E V","M","5B"],["MUHAMMED SHIBILI E K","M","5B"],
+    ["NIVEDYA P","F","5B"],["SAHALSHA K P","M","5B"],["SANFEER SHA M","M","5B"],["SHANZA FATHIMA V P","F","5B"],
+    ["SHIFIN SHAN PADIKKATHODI","M","5B"],["SHINVA JANNA M","F","5B"]
+  ],
+  grade6: [
+    ["ABHINAND P","M","6A"],["KARTHIK BALASUBRAMANIAN K","M","6A"],["MIDHUN RAJ A K","M","6A"],["MOHAMED JAMAL","M","6A"],
+    ["MOHAMED RAHEEL C","M","6A"],["MOHAMMED ANAS P","M","6A"],["MOHAMMED SINAN P","M","6A"],["MUHAMMAD HASHIM PULLAT","M","6A"],
+    ["MUHAMMAD SAJAD","M","6A"],["MUHAMMED AFLAH.P","M","6A"],["MUHAMMED ANFAH","M","6A"],["MUHAMMED MUFLIH P","M","6A"],
+    ["MUHAMMED MUZZAMMIL P","M","6A"],["MUHAMMED NASIH V P","M","6A"],["MUHAMMED RASHAD P","M","6A"],["MUHAMMED RINSHAD P","M","6A"],
+    ["MUHAMMED RISWAN P","M","6A"],["MUHAMMED SHAMIL C","M","6A"],["MUHAMMED SHAYAN U P","M","6A"],["MUHAMMED SIYAN C","M","6A"],
+    ["MUHAMMED SWADIQ","M","6A"],
+    ["ASLA P","F","6A"],["DIVANYA NIDEESH P","F","6A"],["FATHIMA MEHRIN M","F","6A"],["FATHIMA MIRFA K","F","6A"],
+    ["FATHIMA NASHRIN","F","6A"],["FATHIMA RANEEN P","F","6A"],["FATHIMA SANA P","F","6A"],["FATHIMA SANIYYA A T","F","6A"],
+    ["FATHIMA SHAZA K V","F","6A"],["FATHIMA SHIFANA P","F","6A"],["FATHIMA ZIYA","F","6A"],["FIZA FATHIMA K","F","6A"],
+    ["ISHAL IBRAHIM KV","F","6A"],["LIYA FATHIMA","F","6A"],["RAFEEDA KAPPAN","F","6A"],["SANHA V P","F","6A"],
+    ["SANOOFA V P","F","6A"],["SHANZA P","F","6A"],["SOUPARNIKA SANTHOSH K","F","6A"],
+    ["ANSHID V","M","6B"],["HAMDAN P","M","6B"],["MOHAMMAD SANAH V P","M","6B"],["MUHAMMAD FADI P","M","6B"],
+    ["MUHAMMAD RAZMAL P","M","6B"],["MUHAMMED ADNAN M","M","6B"],["MUHAMMED ANAS N","M","6B"],["MUHAMMED BISHR M M","M","6B"],
+    ["MUHAMMED RINSHAD V","M","6B"],["MUHAMMED SAHAD C","M","6B"],["MUHAMMED SAHAL AT","M","6B"],["MUHAMMED SHANID P","M","6B"],
+    ["MUHAMMED SIYAS .K","M","6B"],["NAJEEM ARSHAD M","M","6B"],["RAYYAN P","M","6B"],["RAZAAN P","M","6B"],
+    ["SHAMNAS VP","M","6B"],["SHANID VP","M","6B"],
+    ["FATHIMA HANEENA PA","F","6B"],["FATHIMA HUDA P","F","6B"],["FATHIMA HUSNA P","F","6B"],["FATHIMA RIFA C M","F","6B"],
+    ["FATHIMA RINSHA THOMMANGADAN","F","6B"],["FIDHA SHERIN C","F","6B"],["ISHA MEHARIN C","F","6B"],["JAZA FATHIMA M","F","6B"],
+    ["MARVA P","F","6B"],["RANHA FATHIMA","F","6B"],["RIMSHA CHUKKAN","F","6B"],["RINSHIFA SHERIN C","F","6B"],
+    ["SAFA MAZNA N K","F","6B"],["SAFA P","F","6B"],["SHAMLI V P","F","6B"],
+    ["AHAMMED RAZI P","M","6C"],["FADHIL MUHAMMED P K","M","6C"],["HAFIZ MOHAMMED K","M","6C"],["MOHAMMED MUSTHAFA","M","6C"],
+    ["MOHAMMED NAFIH T","M","6C"],["MOHAMMED NASHID K","M","6C"],["MOHAMMED RADHIN U P","M","6C"],["MOHAMMED SAHAL P A","M","6C"],
+    ["MOHAMMED SHAMMAS. P","M","6C"],["MUHAMMAD RAZIN UP","M","6C"],["MUHAMMAD SHIFIN UP","M","6C"],["MUHAMMED ASWLAH PA","M","6C"],
+    ["MUHAMMED FAIZAN","M","6C"],["MUHAMMED MIQDAD T V","M","6C"],["MUHAMMED MISHAL U P","M","6C"],["MUHAMMED NAZAL. C","M","6C"],
+    ["MUHAMMED NIFAD M","M","6C"],["MUHAMMED RAZIQ C","M","6C"],["MUHAMMED ZIYAD P","M","6C"],["REBIN SHAD P","M","6C"],
+    ["SHAIHAN MUHAMMED.M","M","6C"],["ZIYAN NK","M","6C"],
+    ["DINSHA FATHIMA A","F","6C"],["FAIHA E V","F","6C"],["FATHIMA FARHA K","F","6C"],["FATHIMA RINSHA VP","F","6C"],
+    ["FATHIMA SAJA P","F","6C"],["FATHIMA SANA U P","F","6C"],["FATHIMA SANHA.K","F","6C"],["FATHIMA SANOOBIYA P","F","6C"],
+    ["HAIFA NOURIN U P","F","6C"],["HAWA JABIN P","F","6C"],["MASH HUDHA M","F","6C"],["MINHA P","F","6C"],
+    ["SHAFA FATHIMA PT","F","6C"]
+  ],
+  grade7: [
+    ["ALOSH AK","M","7A"],["MUHAMMED ASHFAQUE C","M","7A"],["MUHAMMED FOUZAN K","M","7A"],["MUHAMMED HASHIM E K","M","7A"],
+    ["MUHAMMED MUSTHAFA","M","7A"],["MUHAMMED NAZAL P","M","7A"],["MUHAMMED RAMSHAD T","M","7A"],["SAYID MUHAMED ZIYAN P M S","M","7A"],
+    ["SIDHEEQUL AKBAR K","M","7A"],
+    ["AYISHA HIBA K","F","7A"],["AYISHA SHAHMA","F","7A"],["FATHIMA ANSHIBA P A","F","7A"],["FATHIMA FAIHA PC","F","7A"],
+    ["FATHIMA FARHA PC","F","7A"],["FATHIMA FIDHA A.T","F","7A"],["FATHIMA HUDA P","F","7A"],["FATHIMA NIDHA CHENAPRA","F","7A"],
+    ["FATHIMA RAYYA M","F","7A"],["FATHIMA RIFA PK","F","7A"],["MINHA FATHIMA P","F","7A"],["MUHSINA FATHIMA M","F","7A"],
+    ["SAYYIDATH MUBASHIRA K K","F","7A"],["SIVANANDHA M","F","7A"],
+    ["FIDHIYAN V","M","7B"],["KRISHNAJITH","M","7B"],["MUHAMMAD MINHAJ M M","M","7B"],["MUHAMMED FADHIL","M","7B"],
+    ["MUHAMMED FARHAN PULLAT","M","7B"],["MUHAMMED RAHEES","M","7B"],["MUHAMMED RAMZAN P K","M","7B"],["SHAD RABEEH E K","M","7B"],
+    ["SHAMSEER S","M","7B"],["SWAGATH AK","M","7B"],
+    ["ANAMIKA PP","F","7B"],["DIYA M","F","7B"],["FATHIMA HANNATH PA","F","7B"],["FATHIMA HISANA A","F","7B"],
+    ["FATHIMA MINHA C","F","7B"],["FATHIMA NASLA PA","F","7B"],["FATHIMA RADWA P A","F","7B"],["JASMINA JABIN E K","F","7B"],
+    ["KADEEJA HADIYA P K","F","7B"],["KHAIRUNNEESA PA","F","7B"],["LIKHA SHAJI AK","F","7B"],["NASHA FATHIMA K","F","7B"],
+    ["SAVISHNA PT","F","7B"],["SAYYIDATH FATHIMA HUSNA K K","F","7B"],["SHAHANA P A","F","7B"],
+    ["ALAN K SUNI","M","7C"],["ARUSH C","M","7C"],["BISAR M","M","7C"],["DISHAL RAHMAN PA","M","7C"],
+    ["HADHI DILKISH V P","M","7C"],["KAILAS PT","M","7C"],["MOHAMMED ANWAR N","M","7C"],["MOHAMMED SHABEEL M","M","7C"],
+    ["MUHAMMAD RAYAN PA","M","7C"],["MUHAMMAD SHAMMAS THAYYIL","M","7C"],["MUHAMMED AFEES E K","M","7C"],["MUHAMMED FADI","M","7C"],
+    ["MUHAMMED MIHAN P","M","7C"],["MUHAMMED NAFIH P","M","7C"],["MUHAMMED SAJAH K","M","7C"],["MUHAMMED SHAHAL EK","M","7C"],
+    ["RAZEEN SHIBILY E K","M","7C"],
+    ["AFIYA NK","F","7C"],["ANJANA VIJAY","F","7C"],["FATHIMA RIFA P K","F","7C"],["FATHIMA SHAZVA PK","F","7C"],
+    ["MANHA MOHAMMED ALI","F","7C"],["MEHNAAZ FATHIMA","F","7C"],["NAJA PK","F","7C"],["NIHMA PARVEEN KOTTIYADAN","F","7C"],
+    ["SAHLA SANHA U P","F","7C"],["SHENZA FATHIMA P K","F","7C"]
+  ]
+};
+
+/* ===================== SEATING (fixed: All Classes, 6 rooms, 5 benches/room, 2 per standard/bench) ===================== */
+const ROOMS = 6, BENCHES_PER_ROOM = 5, PER_GRADE = 2;
+
+function assignRegNumbers(list){
+  const counters = {};
+  list.forEach(stu=>{
+    const base = stu.cls + (stu.gender==="M" ? "B" : "G");
+    counters[base] = (counters[base]||0) + 1;
+    stu.reg = base + counters[base];
+  });
+  return list;
+}
+function gradeGenderLists(g){
+  const raw = STUDENTS["grade"+g] || [];
+  const s = raw.map(r=>({name:r[0], gender:r[1], cls:r[2]}));
+  assignRegNumbers(s);
+  return {boys: s.filter(x=>x.gender==="M"), girls: s.filter(x=>x.gender==="F")};
+}
+function buildMultiGradeBenches(lists, perGrade){
+  const maxLen = Math.max(...lists.map(l=>l.length));
+  const benches = [];
+  for(let i=0; i*perGrade < maxLen; i++){
+    let bench = [];
+    lists.forEach(list=>{ bench = bench.concat(list.slice(i*perGrade, i*perGrade+perGrade)); });
+    if(bench.length>0) benches.push(bench);
+  }
+  return benches;
+}
+function groupBenchesIntoRooms(benches, benchesPerRoom, roomCount){
+  const rooms = [];
+  let idx = 0;
+  for(let r=0; r<roomCount; r++){
+    const isLast = r === roomCount-1;
+    const take = isLast ? Math.max(0, benches.length-idx) : benchesPerRoom;
+    rooms.push(benches.slice(idx, idx+take));
+    idx += take;
+  }
+  return rooms;
+}
+function regCompare(a,b){
+  const pa = a.match(/^(.*?)(\d+)$/), pb = b.match(/^(.*?)(\d+)$/);
+  if(pa && pb){
+    if(pa[1]!==pb[1]) return pa[1]<pb[1] ? -1 : 1;
+    return parseInt(pa[2],10) - parseInt(pb[2],10);
+  }
+  return a.localeCompare(b);
+}
+
+const lists = ["5","6","7"].map(gradeGenderLists);
+const boysLists = lists.map(l=>l.boys);
+const girlsLists = lists.map(l=>l.girls);
+const boyBenches = buildMultiGradeBenches(boysLists, PER_GRADE);
+const girlBenches = buildMultiGradeBenches(girlsLists, PER_GRADE);
+const boyRooms = groupBenchesIntoRooms(boyBenches, BENCHES_PER_ROOM, ROOMS);
+const girlRooms = groupBenchesIntoRooms(girlBenches, BENCHES_PER_ROOM, ROOMS);
+
+const masterRows = [];
+boyRooms.forEach((benches, ri)=>{
+  benches.forEach((bench, bi)=>{
+    bench.forEach((stu, si)=>{
+      masterRows.push({reg:stu.reg, name:stu.name, cls:stu.cls, gender:"Boy", room:ri+1, bench:bi+1, seat:si+1});
+    });
+  });
+});
+girlRooms.forEach((benches, ri)=>{
+  benches.forEach((bench, bi)=>{
+    bench.forEach((stu, si)=>{
+      masterRows.push({reg:stu.reg, name:stu.name, cls:stu.cls, gender:"Girl", room:ri+1, bench:bi+1, seat:si+1});
+    });
+  });
+});
+
+/* ===================== SEARCH UI ===================== */
+function renderSeatSearch(query){
+  const box = document.getElementById("seatSearchResults");
+  const hint = document.getElementById("seatSearchHint");
+  const q = query.trim().toLowerCase();
+
+  if(!q){ box.innerHTML = ""; hint.textContent = "Start typing to search."; return; }
+
+  const matches = masterRows.filter(r=>
+    r.name.toLowerCase().includes(q) || r.reg.toLowerCase().includes(q)
+  ).slice(0, 8);
+
+  if(matches.length===0){
+    box.innerHTML = "";
+    hint.textContent = "No match found. Check the spelling, or try your register number.";
+    return;
+  }
+
+  hint.textContent = matches.length>=8 ? "Showing first 8 matches — type more to narrow it down." : "";
+  box.innerHTML = matches.map(r=>`
+    <div class="seat-result-card">
+      <div class="sr-name">${r.name}</div>
+      <div class="sr-class">${r.cls} &middot; ${r.gender} &middot; Reg. No. ${r.reg}</div>
+      <div class="seat-result-grid">
+        <div class="sr-item"><div class="sr-label">Room</div><div class="sr-val">${r.room}</div></div>
+        <div class="sr-item"><div class="sr-label">Bench</div><div class="sr-val">${r.bench}</div></div>
+      </div>
+    </div>`).join("");
+}
+document.getElementById("seatSearchInput").addEventListener("input", (e)=>{
+  renderSeatSearch(e.target.value);
+});
+
+const ALL_DIVISIONS = ["5A","5B","6A","6B","6C","7A","7B","7C"];
+function populateSeatDivisionSelect(){
+  const sel = document.getElementById("seatDivisionSelect");
+  sel.innerHTML = '<option value="">Select Class &amp; Division</option>' +
+    ALL_DIVISIONS.map(d=>`<option value="${d}">${d}</option>`).join("");
+}
+function renderSeatDivisionResults(){
+  const div = document.getElementById("seatDivisionSelect").value;
+  const box = document.getElementById("seatDivisionResults");
+  if(!div){ box.innerHTML = ""; return; }
+  const rows = masterRows.filter(r=>r.cls===div).slice().sort((a,b)=>regCompare(a.reg,b.reg));
+  box.innerHTML = `<table class="division-table">
+    <thead><tr><th>Reg. No.</th><th>Name</th><th>Room</th><th>Bench</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.reg}</td><td>${r.name}</td><td>${r.room}</td><td>${r.bench}</td></tr>`).join("")}</tbody>
+  </table>`;
+}
+document.getElementById("seatDivisionSelect").addEventListener("change", renderSeatDivisionResults);
+
+populateSeatDivisionSelect();
+renderSeatSearch("");
+</script>
+</body>
+</html>
